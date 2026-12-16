@@ -8,95 +8,481 @@ const reduceMotion = () =>
     matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 
-// 01. Local before/after gallery — no external image calls.
+// ==========================================
+// 01. SMOOTH BEFORE & AFTER PROJECT GALLERY
+// ==========================================
+
 (() => {
+
     const gallery = document.querySelector('.gallery.g3');
+
     if (!gallery) return;
+
     const stage = gallery.querySelector('.gallery-feature-media');
     const copy = gallery.querySelector('.gallery-feature-copy');
-    const buttons = [...gallery.querySelectorAll('[data-gallery-prev],[data-gallery-next]')];
-    const titles = ['Courtyard tree care','Residential tree care','Tree canopy care','Evergreen tree care','Landscape shrub care'];
-    const total = titles.length;
-    const wrap = i => (i + total) % total;
-    const path = (i, side) => `assets/Images/${String(i + 1).padStart(2,'0')}-${side}.webp`;
+
+    const buttons = [
+        ...gallery.querySelectorAll(
+            '[data-gallery-prev], [data-gallery-next]'
+        )
+    ];
+
+    const titles = [
+        'Courtyard tree care',
+        'Residential tree care',
+        'Tree canopy care',
+        'Evergreen tree care',
+        'Landscape shrub care'
+    ];
+
     const cache = new Map();
-    let active = 0, busy = false, target = 0;
-    const status = document.createElement('div');
-    status.className = 'gb-gallery-status gb-loading-badge';
-    status.setAttribute('role','status');
-    stage.append(status);
-    function load(src) {
-        return new Promise((resolve,reject) => {
+
+    let active = 0;
+    let requested = 0;
+    let busy = false;
+
+
+    // Preload individual photographs
+
+    function loadImage(src) {
+
+        return new Promise((resolve, reject) => {
+
             const img = new Image();
-            img.decoding = 'async';
-            img.onload = async () => { try { await img.decode(); } catch (_) {} resolve(img); };
-            img.onerror = () => reject(new Error('Missing local image: ' + src));
+
+            const finish = (error) => {
+
+                clearTimeout(timer);
+
+                img.onload = null;
+                img.onerror = null;
+
+                error ? reject(error) : resolve(img);
+
+            };
+
+            const timer = setTimeout(() => {
+
+                finish(new Error('Image timed out'));
+
+            }, 7000);
+
+            img.onerror = () => {
+
+                finish(new Error('Image unavailable'));
+
+            };
+
+            img.onload = async () => {
+
+                try {
+
+                    if (img.decode) {
+                        await img.decode();
+                    }
+
+                } catch (_) {}
+
+                finish();
+
+            };
+
             img.src = src;
+
         });
+
     }
+
+
+    // Preload before and after image pairs
+
     function pair(i) {
-        if (!cache.has(i)) {
-            const promise = Promise.all([load(path(i,'before')),load(path(i,'after'))]);
-            cache.set(i,promise);
-            promise.catch(() => cache.delete(i));
+
+        if (cache.has(i)) {
+            return cache.get(i);
         }
-        return cache.get(i);
+
+        const get = async (key) => {
+
+            const asset = GB_ASSETS[key];
+
+            try {
+
+                return await loadImage(asset.path);
+
+            } catch (_) {
+
+                return await loadImage(asset.url);
+
+            }
+
+        };
+
+        const promise = Promise.all([
+
+            get(`project${i}0`),
+            get(`project${i}1`)
+
+        ]);
+
+        cache.set(i, promise);
+
+        promise.catch(() => cache.delete(i));
+
+        return promise;
+
     }
-    function bind(slide) {
+
+
+    // Create a complete image comparison slide
+
+    function makeSlide(i, photos) {
+
+        const slide = document.createElement('div');
+
+        slide.className = 'gb-project-slide';
+
+        slide.innerHTML = `
+
+            <div class="gallery-compare" style="--split:50%">
+
+                <div class="gallery-media gb-after"></div>
+
+                <div class="gallery-before">
+                    <div class="gallery-media gb-before"></div>
+                </div>
+
+                <span class="gallery-tag left">
+                    BEFORE
+                </span>
+
+                <span class="gallery-tag right">
+                    AFTER
+                </span>
+
+                <div class="gallery-line">
+                    <b>↔</b>
+                </div>
+
+                <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value="50"
+                    aria-label="Compare before and after project ${i + 1}"
+                >
+
+            </div>
+
+        `;
+
+        const before = photos[0].cloneNode();
+        const after = photos[1].cloneNode();
+
+        before.alt = `${titles[i]} before`;
+        after.alt = `${titles[i]} after`;
+
+        slide.querySelector('.gb-before').append(before);
+
+        slide.querySelector('.gb-after').append(after);
+
+        const input = slide.querySelector('input');
+
         const panel = slide.querySelector('.gallery-compare');
-        const input = panel.querySelector('input');
-        let current = Number(input.value), goal = current, raf = 0;
+
+        let value = 50;
+        let target = 50;
+        let frame = 0;
+
+
+        // Smooth comparison handle animation
+
         function tick() {
-            current += (goal-current)*.55;
-            if (Math.abs(goal-current)<.05) current=goal;
-            panel.style.setProperty('--split',current+'%');
-            raf = current === goal ? 0 : requestAnimationFrame(tick);
+
+            value += (target - value) * 0.5;
+
+            if (Math.abs(target - value) < 0.05) {
+
+                value = target;
+
+            }
+
+            panel.style.setProperty(
+                '--split',
+                `${value}%`
+            );
+
+            frame = value === target
+                ? 0
+                : requestAnimationFrame(tick);
+
         }
-        function set(value) {
-            goal = Math.max(0,Math.min(100,value));
-            if (reduceMotion()) { cancelAnimationFrame(raf); raf=0; current=goal; panel.style.setProperty('--split',goal+'%'); }
-            else if (!raf) raf=requestAnimationFrame(tick);
+
+
+        function set(v) {
+
+            target = Math.max(
+                0,
+                Math.min(100, v)
+            );
+
+            if (reduceMotion()) {
+
+                if (frame) {
+                    cancelAnimationFrame(frame);
+                }
+
+                frame = 0;
+                value = target;
+
+                panel.style.setProperty(
+                    '--split',
+                    `${target}%`
+                );
+
+            } else if (!frame) {
+
+                frame = requestAnimationFrame(tick);
+
+            }
+
         }
-        function pointer(e) { const r=input.getBoundingClientRect(); input.value=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)); set(Number(input.value)); }
-        input.addEventListener('input',()=>set(Number(input.value)));
-        input.addEventListener('pointerdown',e=>{if (!e.isPrimary || e.button!==0) return; e.preventDefault(); input.focus({preventScroll:true}); input.setPointerCapture(e.pointerId); pointer(e);});
-        input.addEventListener('pointermove',e=>{if(input.hasPointerCapture(e.pointerId)) pointer(e);});
-        input.addEventListener('pointerup',e=>{if(input.hasPointerCapture(e.pointerId)){pointer(e);input.releasePointerCapture(e.pointerId);}});
+
+
+        // Mouse and touch position
+
+        function pointer(e) {
+
+            const rect = input.getBoundingClientRect();
+
+            input.value =
+                (e.clientX - rect.left) /
+                rect.width * 100;
+
+            set(Number(input.value));
+
+        }
+
+
+        // Keyboard support
+
+        input.addEventListener('input', () => {
+
+            set(Number(input.value));
+
+        });
+
+
+        // Mouse and touch dragging
+
+        input.addEventListener('pointerdown', e => {
+
+            if (!e.isPrimary || e.button !== 0) return;
+
+            e.preventDefault();
+
+            input.focus({
+                preventScroll: true
+            });
+
+            input.setPointerCapture(e.pointerId);
+
+            pointer(e);
+
+        });
+
+
+        input.addEventListener('pointermove', e => {
+
+            if (input.hasPointerCapture(e.pointerId)) {
+
+                pointer(e);
+
+            }
+
+        });
+
+
+        input.addEventListener('pointerup', e => {
+
+            if (input.hasPointerCapture(e.pointerId)) {
+
+                pointer(e);
+
+                input.releasePointerCapture(e.pointerId);
+
+            }
+
+        });
+
+        return slide;
+
     }
-    function makeSlide(i,photos) {
-        const slide=document.createElement('div'); slide.className='gb-project-slide';
-        slide.innerHTML=`<div class="gallery-compare" style="--split:50%"><div class="gallery-media gb-after"></div><div class="gallery-before"><div class="gallery-media gb-before"></div></div><span class="gallery-tag left">BEFORE</span><span class="gallery-tag right">AFTER</span><div class="gallery-line"><b>↔</b></div><input type="range" min="0" max="100" step="0.1" value="50" aria-label="Compare before and after project ${i+1}"></div>`;
-        for(const [n,side] of ['before','after'].entries()) { const img=photos[n].cloneNode(); img.alt=titles[i]+' '+side; img.width=photos[n].naturalWidth; img.height=photos[n].naturalHeight; slide.querySelector('.gb-'+side).append(img); }
-        bind(slide); return slide;
-    }
-    const warm = i => pair(wrap(i)).catch(()=>{});
-    function warmAdjacent() { warm(active+1); warm(active-1); }
+
+
+    // Remove old SVG placeholders
+
+    stage.replaceChildren();
+
+    stage.classList.add('gb-gallery-stage');
+
+    const status = document.createElement('div');
+
+    status.className = 'gb-gallery-status';
+
+    status.setAttribute('role', 'status');
+
+    stage.append(status);
+
+
+    // Smooth project switching
+
     async function show(i) {
-        if (busy || i===active) return;
-        busy=true; stage.setAttribute('aria-busy','true');
-        const old=stage.querySelector('.gb-project-slide');
-        // Current photo stays visible while the next pair decodes.
+
+        if (busy) return;
+
+        busy = true;
+        requested = i;
+
+        buttons.forEach(b => {
+
+            b.disabled = true;
+
+        });
+
+        stage.setAttribute('aria-busy', 'true');
+
+        status.textContent = 'Loading project photos…';
+
+        const old = stage.querySelector('.gb-project-slide');
+
+        status.classList.toggle(
+            'gb-loading-badge',
+            !!old
+        );
+
         try {
-            const photos=await pair(i);
-            const next=makeSlide(i,photos); next.style.opacity='0'; stage.insertBefore(next,status);
-            old.style.pointerEvents='none'; old.setAttribute('aria-hidden','true');
-            const duration=reduceMotion()?0:450;
-            const fade=next.animate([{opacity:0},{opacity:1}],{duration,easing:'ease-in-out',fill:'forwards'});
-            await fade.finished.catch(()=>{});
-            next.style.opacity='1'; fade.cancel(); old.remove(); active=i;
-            copy.querySelector('h3').textContent=titles[i];
-            copy.querySelector('.kicker').textContent='FEATURED PROJECT / '+String(i+1).padStart(2,'0');
-            copy.querySelector('.gallery-controls span').textContent=String(i+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');
-            status.textContent=''; warmAdjacent();
-        } catch(e) {status.textContent='Project photos unavailable. Please try again.'; target=active; }
-        finally {busy=false; stage.setAttribute('aria-busy','false'); if(target!==active) show(target);}
+
+            const photos = await pair(i);
+
+            const next = makeSlide(i, photos);
+
+            next.style.opacity = '0';
+
+            stage.append(next);
+
+            status.textContent = '';
+
+
+            // Smooth 450ms crossfade
+
+            const fade = next.animate(
+
+                [
+                    { opacity: 0 },
+                    { opacity: 1 }
+                ],
+
+                {
+                    duration: reduceMotion() ? 0 : 450,
+                    easing: 'ease-in-out',
+                    fill: 'forwards'
+                }
+
+            );
+
+
+            // Keep the previous photograph visible
+            // until the next photograph is ready.
+
+            await fade.finished;
+
+            next.style.opacity = '1';
+
+            fade.cancel();
+
+            old?.remove();
+
+            active = i;
+
+
+            // Update project information
+
+            copy.querySelector('h3').textContent = titles[i];
+
+            copy.querySelector('.kicker').textContent =
+                `FEATURED PROJECT / ${String(i + 1).padStart(2, '0')}`;
+
+            copy.querySelector('.gallery-controls span').textContent =
+                `${String(i + 1).padStart(2, '0')} / ${String(titles.length).padStart(2, '0')}`;
+
+
+            // Preload adjacent project photographs
+
+            for (const j of [
+
+                (i + 1) % titles.length,
+
+                (i + titles.length - 1) % titles.length
+
+            ]) {
+
+                pair(j).catch(() => {});
+
+            }
+
+        } catch (_) {
+
+            status.textContent = old
+
+                ? 'Selected project photos unavailable. Try another project.'
+
+                : 'Project photos unavailable. Select another project or try again.';
+
+        } finally {
+
+            busy = false;
+
+            buttons.forEach(b => {
+
+                b.disabled = false;
+
+            });
+
+            stage.setAttribute('aria-busy', 'false');
+
+        }
+
     }
-    bind(stage.querySelector('.gb-project-slide'));
-    buttons.forEach(b=>b.addEventListener('click',()=>{target=wrap(target+(b.hasAttribute('data-gallery-prev')?-1:1));show(target);}));
-    // Only prefetch gallery images when the visitor approaches this section.
-    if('IntersectionObserver' in window){const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){io.disconnect();warmAdjacent();}},{rootMargin:'300px'});io.observe(stage);}
-    else {window.addEventListener('load',warmAdjacent,{once:true});}
+
+
+    // Previous and next project controls
+
+    buttons.forEach(b => {
+
+        b.addEventListener('click', () => {
+
+            const dir = b.hasAttribute('data-gallery-prev')
+                ? -1
+                : 1;
+
+            show(
+                (requested + dir + titles.length) %
+                titles.length
+            );
+
+        });
+
+    });
+
+
+    // Initial project
+
+    show(0);
+
 })();
+
 
 // ==========================================
 // 02. CUSTOMER TESTIMONIAL DATA
@@ -660,15 +1046,6 @@ const areaDetail = i => `
 `;
 
 
-// Load the real map on demand, so Google never blocks the homepage.
-function activateGbMap(){
-    const map=document.getElementById('gb-location-map');
-    if (!map) return;
-    if(map.getAttribute('src')!==map.dataset.src) map.src=map.dataset.src;
-    map.parentElement.classList.add('is-loaded');
-}
-document.querySelector('.gb-map-load')?.addEventListener('click',activateGbMap);
-
 // Change Google Maps location
 
 document.getElementById('area-slot')
@@ -713,8 +1090,13 @@ document.getElementById('area-slot')
             areaCities[i][0] +
             ' location';
 
-        map.dataset.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(areaCities[i][1]) + '&z=14&output=embed';
-        activateGbMap();
+        map.src =
+
+            'https://maps.google.com/maps?q=' +
+
+            encodeURIComponent(areaCities[i][1]) +
+
+            '&z=14&output=embed';
 
     });
 

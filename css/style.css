@@ -21,7 +21,7 @@
         calc((100% - var(--content-max)) / 2)
     );
 
-    --forest: url("../assets/Images/tree-care.webp");
+    --forest: url("../assets/images/forest-canopy.webp");
 
     --transition: 350ms cubic-bezier(.22,.7,.25,1);
 }
@@ -614,7 +614,7 @@ section h2 em {
     min-height: 420px;
     border-radius: 6px;
     background:
-        url("../assets/Images/04-after.webp")
+        url("../assets/images/tree-assessment.webp")
         center / cover no-repeat;
 }
 
@@ -622,7 +622,7 @@ section h2 em {
     min-height: 270px;
     margin-bottom: -28px;
     background:
-        url("../assets/Images/tree-preservation.webp")
+        url("../assets/services/tree-preservation.webp")
         center / cover no-repeat;
 }
 
@@ -730,43 +730,43 @@ section h2 em {
 }
 
 .svc-photo[data-service-visual="pruning"] {
-    --service-visual: url("../assets/Images/pruning.webp");
+    --service-visual: url("../assets/services/pruning.webp");
 }
 
 .svc-photo[data-service-visual="soil-health"] {
-    --service-visual: url("../assets/Images/soil-health.webp");
+    --service-visual: url("../assets/services/soil-health.webp");
 }
 
 .svc-photo[data-service-visual="tree-planting"] {
-    --service-visual: url("../assets/Images/tree-planting.webp");
+    --service-visual: url("../assets/services/tree-planting.webp");
 }
 
 .svc-photo[data-service-visual="pests-diseases"] {
-    --service-visual: url("../assets/Images/pests-diseases.webp");
+    --service-visual: url("../assets/services/pests-diseases.webp");
 }
 
 .svc-photo[data-service-visual="tree-removal"] {
-    --service-visual: url("../assets/Images/tree-removal.webp");
+    --service-visual: url("../assets/services/tree-removal.webp");
 }
 
 .svc-photo[data-service-visual="septic-waterline"] {
-    --service-visual: url("../assets/Images/septic-waterline.webp");
+    --service-visual: url("../assets/services/septic-waterline.webp");
 }
 
 .svc-photo[data-service-visual="sidewalk-upheaval"] {
-    --service-visual: url("../assets/Images/sidewalk-upheaval.webp");
+    --service-visual: url("../assets/services/sidewalk-upheaval.webp");
 }
 
 .svc-photo[data-service-visual="arborist-consulting"] {
-    --service-visual: url("../assets/Images/arborist-consulting.webp");
+    --service-visual: url("../assets/services/arborist-consulting.webp");
 }
 
 .svc-photo[data-service-visual="construction-protection"] {
-    --service-visual: url("../assets/Images/construction-protection.webp");
+    --service-visual: url("../assets/services/construction-protection.webp");
 }
 
 .svc-photo[data-service-visual="tree-preservation"] {
-    --service-visual: url("../assets/Images/tree-preservation.webp");
+    --service-visual: url("../assets/services/tree-preservation.webp");
 }
 
 .svc-body {
@@ -887,7 +887,7 @@ section h2 em {
     min-height: 240px;
     background:
         linear-gradient(0deg, #0c261b77, transparent 50%),
-        url("../assets/Images/soil-health.webp")
+        url("../assets/services/soil-health.webp")
         center / cover no-repeat;
 }
 
@@ -3923,17 +3923,3 @@ section h2 em {
 /* ==========================================
    END OF PREMIUM TEAM SECTION
 ========================================== */
-
-/* Local images and deferred map: performance update */
-.hero.h1::before { background: url("../assets/Images/tree-care.webp") center / cover no-repeat; }
-#site .gb-local-panel { position: relative; overflow: hidden; isolation: isolate; background: #e5ebdf !important; }
-#site .gb-local-panel > .gb-local-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
-#site .svc-photo.gb-local-panel { height: 250px; min-height: 250px; max-height: 250px; }
-#site .pres-picture.gb-local-panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #0c261b77, transparent 50%); z-index: -1; pointer-events: none; }
-#site .svc-photo.gb-local-panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg,#173b2b0a,#183b2b23); pointer-events: none; }
-#site .gf-brand .original-brand-logo { background: #f5f4ed; padding: 5px 8px; border-radius: 5px; }
-.gb-map-load { position: absolute; z-index: 2; inset: 0; margin: auto; width: max-content; max-width: 90%; height: max-content; padding: 14px 20px; background: #173b2b; color: white; border: 0; border-radius: 5px; font-weight: 700; }
-.gb-map-deferred:not(.is-loaded) iframe { visibility: hidden; }
-.gb-map-deferred.is-loaded .gb-map-load { display: none; }
-.gallery.g3 .gb-project-slide { transition: none; }
-.gallery.g3 .gb-project-slide .gallery-compare input { touch-action: pan-y; }
